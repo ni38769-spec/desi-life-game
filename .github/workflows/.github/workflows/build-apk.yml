@@ -1,0 +1,58 @@
+name: Build Desi Life Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Extract game ZIP
+        run: |
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ZIP"
+          unzip -q "$ZIP" -d .
+
+      - name: Install dependencies
+        working-directory: desi_life_android
+        run: npm install
+
+      - name: Build game
+        working-directory: desi_life_android
+        run: npm run build
+
+      - name: Create Android project
+        working-directory: desi_life_android
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: desi_life_android
+        run: npx cap sync android
+
+      - name: Compile APK
+        working-directory: desi_life_android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Desi-Life-Android-APK
+          path: desi_life_android/android/app/build/outputs/apk/debug/app-debug.apk
